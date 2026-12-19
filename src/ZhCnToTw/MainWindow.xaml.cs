@@ -289,8 +289,8 @@ public partial class MainWindow : Window
             "desktop=1",
             $"ocrToken={Uri.EscapeDataString(_ocrServiceManager.Token)}",
             $"apiBase={Uri.EscapeDataString(apiBase)}",
-            "appMajor=2",
-            "appMinor=5",
+            "appMajor=3",
+            "appMinor=0",
             "osTier=windows");
         return new Uri($"{baseUrl}{separator}{query}");
     }
