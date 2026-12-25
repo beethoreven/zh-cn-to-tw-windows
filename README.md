@@ -15,7 +15,7 @@
 
 ### 這是什麼
 
-WPF（.NET 8）+ WebView2 的桌面殼，用 Inno Setup 打包成單一安裝檔 `ZhCnToTw-Setup-<版本>.exe`。功能跟 Mac 11+ 版對等：桌面版 Google 登入、Stage 1（本機 OCR + LLM 前置處理）、Stage 2（套用範本修改）、Stage 3（LLM 校對）、系統睡眠保護、下載結果。
+WPF（.NET 10）+ WebView2 的桌面殼，用 Inno Setup 打包成單一安裝檔 `ZhCnToTw-Setup-<版本>.exe`。功能跟 Mac 11+ 版對等：桌面版 Google 登入、Stage 1（本機 OCR + LLM 前置處理）、Stage 2（套用範本修改）、Stage 3（LLM 校對）、系統睡眠保護、下載結果。
 
 支援範圍是 **Windows 10（1607 以上）／Windows 11，64 位元**，單一 build 涵蓋全部。
 
@@ -63,7 +63,7 @@ WebView2 是微軟官方的內嵌瀏覽器元件，跟 Mac 的 WKWebView 概念�
 
 ### 支援範圍為什麼是 Win10 1607 以上、64 位元
 
-- .NET 8 的下限就是 Windows 10 1607，Windows 7／8.1 不在支援清單裡。
+- .NET 10 的下限就是 Windows 10 1607，Windows 7／8.1 不在支援清單裡。
 - 只出 x64：`build_installer.bat` 用 `-r win-x64` 發布，`installer.iss` 用 `ArchitecturesAllowed=x64compatible`；內嵌的 OCR 服務也是在 x64 的 Python 上打包的。
 - OCR 引擎不要求 AVX2：OCR 服務用 `rapidocr_onnxruntime`，不用 paddlepaddle（它的 pip wheel 假設 CPU 有 AVX2，在舊款 CPU 上會讓整個程式崩潰），這是能在舊款 CPU 上跑的前提。
 
@@ -122,8 +122,8 @@ Google 會限制內嵌瀏覽器裡的 OAuth，所以跟 Mac 版走同一套做�
 
 `packaging/build_installer.bat` 做四件事：
 
-1. `dotnet publish`（self-contained、win-x64、Release）到 `packaging\staging\app\`，使用者不需要另外裝 .NET。
-2. 把 `zh-cn-to-tw-web` 複製進 `staging\app\web\`。
+1. `dotnet publish`（self-contained、win-x64、Release）到 `packaging\staging\app\`，使用者不需要另外裝 .NET。包進去的 .NET 不會跟著 Windows Update 更新，所以目標框架要用還在支援期內的 LTS，並且用當下最新的 SDK 建置。
+2. 把 `zh-cn-to-tw-web` 的 `index.html`、`assets\`、`css\`、`js\` 複製進 `staging\app\web\`。只挑這幾樣，不複製整個資料夾：資料夾裡可能有不進版控的本機檔案，會跟著安裝檔公開出去。
 3. 照 `requirements.txt`、`requirements-build.txt` 同步 `zh-cn-to-tw-ocr-service` 的 venv，再用 PyInstaller 重新打包，複製進 `staging\app\ocr-service\`。同步不能省：PyInstaller 包進去的是 venv 裡實際裝著的版本，不是 requirements 檔寫的版本。venv 不是 Python 3.12 就中止。
 4. 用 Inno Setup 的 `ISCC.exe` 把 `staging\app\` 封裝成 `packaging\dist\ZhCnToTw-Setup-<版本>.exe`。
 
@@ -186,10 +186,10 @@ packaging/
 
 ### 1. 只是要在本機把殼跑起來
 
-1. **.NET SDK 8.0**：用 `dotnet --version` 確認，沒有的話：
+1. **.NET SDK 10.0**：用 `dotnet --version` 確認，沒有的話：
 
    ```powershell
-   winget install --id Microsoft.DotNet.SDK.8 --source winget
+   winget install --id Microsoft.DotNet.SDK.10 --source winget
    ```
 
 2. **Microsoft Edge WebView2 Runtime**：Windows 10/11 通常已經內建，沒有的話殼啟動時會跳錯誤訊息。
@@ -283,7 +283,7 @@ The two parts are deliberately separate; the report is background, the guide is 
 
 ### What This Is
 
-A WPF (.NET 8) + WebView2 desktop shell, packaged with Inno Setup into a single installer `ZhCnToTw-Setup-<version>.exe`. Features match the Mac 11+ build: desktop Google sign-in, Stage 1 (local OCR + LLM preprocessing), Stage 2 (template replacements), Stage 3 (LLM proofreading), sleep protection, and downloading results.
+A WPF (.NET 10) + WebView2 desktop shell, packaged with Inno Setup into a single installer `ZhCnToTw-Setup-<version>.exe`. Features match the Mac 11+ build: desktop Google sign-in, Stage 1 (local OCR + LLM preprocessing), Stage 2 (template replacements), Stage 3 (LLM proofreading), sleep protection, and downloading results.
 
 Supported: **Windows 10 (1607 or later) / Windows 11, 64-bit**, all in one build.
 
@@ -331,7 +331,7 @@ The shell uses WebView2's virtual host mapping (`SetVirtualHostNameToFolderMappi
 
 ### Why Windows 10 1607+, 64-bit
 
-- .NET 8's minimum is Windows 10 1607; Windows 7 / 8.1 are not supported.
+- .NET 10's minimum is Windows 10 1607; Windows 7 / 8.1 are not supported.
 - x64 only: `build_installer.bat` publishes with `-r win-x64`, and `installer.iss` uses `ArchitecturesAllowed=x64compatible`; the bundled OCR service is also packaged on x64 Python.
 - The OCR engine does not need AVX2: the OCR service uses `rapidocr_onnxruntime` rather than paddlepaddle (whose pip wheels assume AVX2 and crash the whole program on older CPUs), which is what lets it run on older CPUs.
 
@@ -390,8 +390,8 @@ The version is kept aligned with the Mac build (the same number means the same f
 
 `packaging/build_installer.bat` does four things:
 
-1. `dotnet publish` (self-contained, win-x64, Release) to `packaging\staging\app\`, so users need no separate .NET install.
-2. Copies `zh-cn-to-tw-web` into `staging\app\web\`.
+1. `dotnet publish` (self-contained, win-x64, Release) to `packaging\staging\app\`, so users need no separate .NET install. Windows Update never touches the bundled .NET, so the target framework must be an LTS still in support, built with the newest SDK.
+2. Copies `index.html`, `assets\`, `css\` and `js\` from `zh-cn-to-tw-web` into `staging\app\web\`. Only these, never the whole folder: it may hold local files that are not under version control, and they would be published in the installer.
 3. Syncs `zh-cn-to-tw-ocr-service`'s venv to `requirements.txt` and `requirements-build.txt`, repackages it with PyInstaller, and copies it into `staging\app\ocr-service\`. The sync cannot be skipped: PyInstaller bundles what is actually installed in the venv, not what the requirements files say. It stops if the venv is not Python 3.12.
 4. Wraps `staging\app\` into `packaging\dist\ZhCnToTw-Setup-<version>.exe` with Inno Setup's `ISCC.exe`.
 
@@ -454,10 +454,10 @@ packaging/
 
 ### 1. Just running the shell locally
 
-1. **.NET SDK 8.0**: check with `dotnet --version`; if missing:
+1. **.NET SDK 10.0**: check with `dotnet --version`; if missing:
 
    ```powershell
-   winget install --id Microsoft.DotNet.SDK.8 --source winget
+   winget install --id Microsoft.DotNet.SDK.10 --source winget
    ```
 
 2. **Microsoft Edge WebView2 Runtime**: usually built into Windows 10/11; without it the shell shows an error at start-up.

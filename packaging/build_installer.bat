@@ -45,7 +45,7 @@ echo.
 echo ==^> [1/4] dotnet publish (self-contained, win-x64, Release)
 where dotnet >nul 2>nul
 if errorlevel 1 (
-    echo dotnet not found - install the .NET 8 SDK first
+    echo dotnet not found - install the .NET 10 SDK first
     exit /b 1
 )
 dotnet publish "%WINDOWS_REPO%\src\ZhCnToTw\ZhCnToTw.csproj" ^
@@ -63,12 +63,24 @@ if not exist "%WEB_REPO%\index.html" (
     echo Cannot find %WEB_REPO%\index.html - is zh-cn-to-tw-web checked out correctly?
     exit /b 1
 )
+rem Copy only the files the app serves, never the whole folder: the checkout
+rem can hold files that are not under version control (local notes, editor
+rem settings), and whatever ends up here is published in the installer. Keep
+rem this list the same as zh-cn-to-tw-mac's packaging\build_app_11_plus.sh.
 mkdir "%STAGING_APP%\web" >nul 2>nul
-xcopy "%WEB_REPO%\*" "%STAGING_APP%\web\" /e /i /y >nul
-if errorlevel 1 (
-    echo Copying zh-cn-to-tw-web failed
-    exit /b 1
-)
+copy /y "%WEB_REPO%\index.html" "%STAGING_APP%\web\" >nul
+if errorlevel 1 goto web_copy_failed
+xcopy "%WEB_REPO%\assets" "%STAGING_APP%\web\assets\" /e /i /y >nul
+if errorlevel 1 goto web_copy_failed
+xcopy "%WEB_REPO%\css" "%STAGING_APP%\web\css\" /e /i /y >nul
+if errorlevel 1 goto web_copy_failed
+xcopy "%WEB_REPO%\js" "%STAGING_APP%\web\js\" /e /i /y >nul
+if errorlevel 1 goto web_copy_failed
+goto web_copy_done
+:web_copy_failed
+echo Copying zh-cn-to-tw-web failed - index.html, assets, css and js must all be there
+exit /b 1
+:web_copy_done
 
 echo.
 echo ==^> [3/4] Rebuilding zh-cn-to-tw-ocr-service with PyInstaller
